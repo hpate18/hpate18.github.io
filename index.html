@@ -70,7 +70,7 @@ footer{text-align:center;padding:38px 20px;color:var(--muted)}
 .workspace-tabs{display:flex;gap:8px;align-items:center;padding:0 0 10px;flex-wrap:wrap}
 .workspace-tab{border:1px solid #ddd1e5;background:#fff;color:#30263d;border-radius:999px;padding:8px 13px;font-weight:750;font-size:12px}
 .workspace-tab.active{background:#ded5f3;border-color:#bdaedc}
-#sitePreviewMount{display:block;flex:1;min-height:0;overflow:auto;background:#fffaf5;border:1px solid #e4dbe9;border-radius:14px;box-shadow:0 8px 25px #34233d12}
+#sitePreviewMount{display:block;flex:1;min-height:0;overflow:auto;background:var(--cream);border:1px solid #e4dbe9;border-radius:14px;box-shadow:0 8px 25px #34233d12}
 #sitePreviewMount>.site-header{position:relative}
 #sitePreviewMount>main{min-height:0}
 #sitePreviewMount>footer{padding:28px 20px}
@@ -129,6 +129,65 @@ footer{text-align:center;padding:38px 20px;color:var(--muted)}
 .direct-edit-head{display:flex;align-items:center;justify-content:space-between}.direct-edit-head button{border:0;background:transparent;color:var(--ink);font-size:24px}
 .direct-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}#directEditPanel .btn{width:100%;margin-top:12px}#directEditPanel small{display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:9px}
 .admin-selectable{outline:2px dashed #b58acb!important;outline-offset:4px;cursor:pointer!important}.admin-selected{outline:3px solid #c5a15b!important;outline-offset:4px}
+
+
+/* Responsive portfolio layout: fluid cards and a stacked editor on narrow screens. */
+.project-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:stretch}
+.project-card{width:100%;max-width:100%;min-width:0;overflow-wrap:anywhere}
+.project-card-image{width:100%;height:auto;max-width:100%}
+.section-shell,.page-section{min-width:0}
+.hero-inner,.section-shell{max-width:100%}
+#sitePreviewMount{min-width:0}
+@media (max-width:900px){
+  .hero{min-height:auto;padding:64px 5vw}
+  .hero-inner{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+  .editor-layout{height:calc(100dvh - 62px);grid-template-columns:minmax(220px,0.8fr) minmax(0,1.2fr)!important;overflow-y:auto;overflow-x:hidden;align-content:start}
+  .editor-layout>.editor-middle{grid-column:1/-1;grid-row:2;min-height:55vh}
+  .editor-layout>.properties-panel{grid-column:2;grid-row:1}
+  .editor-layout>aside:first-child{grid-column:1;grid-row:1}
+  #sitePreviewMount{min-height:55vh}
+}
+@media (max-width:640px){
+  .site-header{align-items:flex-start;gap:10px;padding:14px 16px}
+  .brand{font-size:13px;letter-spacing:1.5px;padding-top:9px}
+  .header-actions{justify-content:flex-end;gap:6px}
+  .btn{padding:9px 12px;font-size:13px}
+  .hero{padding:38px 18px 30px;text-align:left}
+  .hero-inner{grid-template-columns:minmax(0,1fr);gap:25px}
+  .hero h1{font-size:clamp(48px,15vw,76px);letter-spacing:-2.5px;overflow-wrap:anywhere}
+  .hero-copy{font-size:16px;line-height:1.65}
+  .nav-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .nav-tile{min-height:116px;padding:14px;border-radius:18px}
+  .nav-tile strong{font-size:18px}
+  .nav-tile small{font-size:9px;letter-spacing:1px}
+  .page-section{padding:24px 14px}
+  .section-shell{padding:22px 17px;border-radius:20px}
+  .section-shell h2{font-size:clamp(27px,8vw,38px);overflow-wrap:anywhere}
+  .section-shell p{font-size:15px;line-height:1.7}
+  .project-grid{grid-template-columns:minmax(0,1fr);gap:13px}
+  .project-card{padding:17px;border-radius:16px}
+  .project-card h3{font-size:19px}
+  .project-card p{font-size:14px}
+  #adminBar{padding:9px 12px}
+  .editor-top{align-items:flex-start;padding:9px;gap:8px}
+  .editor-top .right{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .editor-top button{min-width:0;padding:9px 7px;font-size:12px}
+  .editor-layout{height:calc(100dvh - 112px);display:flex!important;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:8px;gap:9px}
+  .editor-layout>.panel,.editor-layout>.editor-middle{width:100%;max-width:none;max-height:none;overflow:visible;flex:none}
+  .editor-layout>.editor-middle{order:2;min-height:58vh}
+  .editor-layout>aside:first-child{order:1}
+  .editor-layout>.properties-panel{order:3}
+  #sitePreviewMount{min-height:58vh;max-height:70vh}
+  .panel{padding:11px}
+  .panel .row-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .direct-edit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:380px){
+  .header-actions .btn{font-size:11px;padding:8px 9px}
+  .nav-tile{min-height:104px;padding:11px}
+  .nav-tile strong{font-size:16px}
+  .editor-top .right{grid-template-columns:1fr 1fr}
+}
 
 
 </style>
@@ -341,6 +400,7 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = id => document.getElementById(id);
 let isAdmin = false, editorOpen = false, currentPage = "home";
 let siteData = defaultData();
+let activeTheme = "light"; // Always start in light mode; dark mode is a session-only view.
 let canvas = null, history = [], historyIndex = -1, restoring = false, clipboardObject = null;
 let saveTimer = null;
 let directSelected = null;
@@ -415,7 +475,7 @@ async function renderPageToCanvas(data,target,interactive=false){
 }
 function renderPublicSite(){
   const pages=siteData.pages||{};
-  document.body.classList.toggle("dark",siteData.theme==="dark");
+  document.body.classList.toggle("dark",activeTheme==="dark");
   const home=pages.home||defaultData().pages.home;
   const homeTitle=(home.objects||[]).find(o=>o.type==="textbox")?.text||"HELI PATEL";
   $("heroTitle").textContent=homeTitle;
@@ -569,30 +629,36 @@ function editableTextNode(el){
   if(el.children.length)return el.querySelector("h1,h2,h3,h4,p,small,strong,span")||el;
   return el;
 }
+function visualEditForTheme(value){
+  if(!value)return {};
+  const legacyLight={};
+  ["text","background","color","fontSize","width","height","x","y","angle","opacity"].forEach(k=>{if(value[k]!==undefined)legacyLight[k]=value[k];});
+  return activeTheme==="light"?{...legacyLight,...(value.themeOverrides?.light||{})}:{...(value.themeOverrides?.dark||{})};
+}
 function applyVisualEdits(){
   const edits=siteData.visualEdits||{};
   editableElements().forEach(({key,el})=>{
-    const v=edits[key];if(!v)return;
+    const v=visualEditForTheme(edits[key]);
     if(v.text!==undefined){if(key.startsWith("home.tile")){const strong=el.querySelector("strong");if(strong)strong.textContent=v.text;}else if(key==="contact.email"){el.textContent=v.text;el.href="mailto:"+v.text;}else el.textContent=v.text;}
-    if(v.background)el.style.backgroundColor=v.background;
-    if(v.color)el.style.color=v.color;
-    if(v.fontSize)el.style.fontSize=v.fontSize+"px";
+    el.style.backgroundColor=v.background||"";
+    el.style.color=v.color||"";
+    el.style.fontSize=v.fontSize?v.fontSize+"px":"";
   });
-  Object.entries(edits).forEach(([key,v])=>{
-    if(!key.startsWith("dom:")||!v)return;
+  Object.entries(edits).forEach(([key,stored])=>{
+    if(!key.startsWith("dom:")||!stored)return;
     let el;try{el=document.querySelector(key.slice(4));}catch(_){return;}
     if(!el)return;
-    const textNode=editableTextNode(el);
+    const v=visualEditForTheme(stored),textNode=editableTextNode(el);
     if(v.text!==undefined)textNode.textContent=v.text;
     const styleTarget=textNode?.nodeType===3?el:(textNode||el);
-    if(v.background)el.style.backgroundColor=v.background;
-    if(v.color){el.style.color=v.color;styleTarget.style.color=v.color;}
-    if(v.fontSize){styleTarget.style.fontSize=v.fontSize+"px";}
-    if(v.width)el.style.width=v.width+"px";
-    if(v.height)el.style.height=v.height+"px";
-    if(v.x!==undefined||v.y!==undefined)el.style.translate=(Number(v.x)||0)+"px "+(Number(v.y)||0)+"px";
-    if(v.angle!==undefined)el.style.rotate=Number(v.angle)+"deg";
-    if(v.opacity!==undefined)el.style.opacity=String(v.opacity);
+    el.style.backgroundColor=v.background||"";
+    el.style.color=v.color||"";
+    if(styleTarget){styleTarget.style.color=v.color||"";styleTarget.style.fontSize=v.fontSize?v.fontSize+"px":"";}
+    el.style.width=v.width?v.width+"px":"";
+    el.style.height=v.height?v.height+"px":"";
+    el.style.translate=(v.x!==undefined||v.y!==undefined)?((Number(v.x)||0)+"px "+(Number(v.y)||0)+"px"):"";
+    el.style.rotate=v.angle!==undefined?Number(v.angle)+"deg":"";
+    el.style.opacity=v.opacity!==undefined?String(v.opacity):"";
   });
 }
 function closeDirectEditor(){if(directSelected)directSelected.classList.remove("admin-selected");directSelected=null;directSelectedTextNode=null;directSelectedKey="";selectedProjectCardIndex=-1;$("genericWebsiteFields").style.display="block";$("projectCardEditor").style.display="none";$("directEditPanel").classList.remove("open");$("editor").querySelector(".editor-layout")?.classList.remove("has-selection");}
@@ -602,7 +668,7 @@ function openDirectEditor(item){
   directSelected=item.el;directSelectedKey=item.key;directSelectedTextNode=editableTextNode(item.el);directSelected.classList.add("admin-selected");$("editor").querySelector(".editor-layout")?.classList.add("has-selection");
   selectedProjectCardIndex=-1;
   $("genericWebsiteFields").style.display="block";$("projectCardEditor").style.display="none";
-  const key=item.key,el=item.el,edit=(siteData.visualEdits||{})[key]||{};const textNode=directSelectedTextNode;
+  const key=item.key,el=item.el,edit=visualEditForTheme((siteData.visualEdits||{})[key]);const textNode=directSelectedTextNode;
   $("directEditText").value=edit.text!==undefined?edit.text:(textNode?.textContent||"").trim();
   $("directEditBg").value=toHex(edit.background||getComputedStyle(el).backgroundColor)||"#fffaf5";
   const styleTarget=textNode?.nodeType===3?el:(textNode||el);
@@ -637,7 +703,10 @@ function applyDirectEdit(){
   const height=Math.max(10,Number($("directEditHeight").value)||el.getBoundingClientRect().height);
   const x=Number($("directEditX").value)||0,y=Number($("directEditY").value)||0;
   const angle=Number($("directEditAngle").value)||0,opacity=Math.max(0,Math.min(1,Number($("directEditOpacity").value)||0));
-  siteData.visualEdits=siteData.visualEdits||{};siteData.visualEdits[key]={text,background:bg,color,fontSize:size,width,height,x,y,angle,opacity};
+  siteData.visualEdits=siteData.visualEdits||{};
+  const previous=siteData.visualEdits[key]||{};
+  const themeOverrides={...(previous.themeOverrides||{}),[activeTheme]:{text,background:bg,color,fontSize:size,width,height,x,y,angle,opacity}};
+  siteData.visualEdits[key]={...previous,themeOverrides};
   const textNode=directSelectedTextNode||editableTextNode(el);
   if(textNode){textNode.textContent=text;if(el.id==="contactEmail")el.href="mailto:"+text;}
   const styleTarget=textNode?.nodeType===3?el:(textNode||el);
@@ -763,6 +832,7 @@ async function loadContent(){
   if(error){console.warn(error);toast("Could not load Supabase content. Showing the starter portfolio.");return;}
   if(data&&data.content){const incoming=data.content;const defaults=defaultData();if(incoming.pages)siteData={...defaults,...incoming,pages:{...defaults.pages,...incoming.pages}};else if(incoming.elements||incoming.pageSettings){siteData=defaults;} }
   ensureProjectCards();
+  activeTheme="light";siteData.theme="light";
   renderPublicSite();
 }
 async function saveContent(){
@@ -842,7 +912,7 @@ $("previewButton").onclick=()=>{saveCanvasToPage();renderPublicSite();$("publicS
 $("saveButton").onclick=saveContent;
 $("openEditorButton").onclick=openEditor;
 $("closeEditorButton").onclick=closeEditor;
-$("themeButton").onclick=()=>{siteData.theme=siteData.theme==="dark"?"light":"dark";document.body.classList.toggle("dark",siteData.theme==="dark");};
+$("themeButton").onclick=()=>{activeTheme=activeTheme==="dark"?"light":"dark";document.body.classList.toggle("dark",activeTheme==="dark");applyVisualEdits();renderProjectCards();toast(activeTheme==="dark"?"Dark mode enabled. Theme-specific colours are kept separate.":"Light mode enabled.");};
 $("loginButton").onclick=()=>{$("loginModal").style.display="flex";};
 $("closeLogin").onclick=()=>$("loginModal").style.display="none";
 $("loginModal").onclick=e=>{if(e.target===$("loginModal"))$("loginModal").style.display="none";};
@@ -888,6 +958,8 @@ liveStyle.textContent = `
   @keyframes liveFloat{0%,100%{translate:0 0}50%{translate:0 -6px}}
   #sitePreviewMount .custom-page-preview{display:none!important}
   @media(max-width:1050px){.editor-layout{grid-template-columns:205px minmax(320px,1fr) 245px!important}}
+  @media(max-width:900px){.editor-layout{grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr)!important;overflow-x:hidden!important;overflow-y:auto!important}.editor-layout>.editor-middle{grid-column:1/-1;grid-row:2;min-height:55vh}.editor-layout>.properties-panel{grid-column:2;grid-row:1}.editor-layout>aside:first-child{grid-column:1;grid-row:1}}
+  @media(max-width:640px){.editor-layout{display:flex!important;flex-direction:column!important;overflow-y:auto!important;overflow-x:hidden!important;height:calc(100dvh - 112px)!important;padding:8px!important;gap:9px!important}.editor-layout>.panel,.editor-layout>.editor-middle{width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;flex:none!important}.editor-layout>aside:first-child{order:1}.editor-layout>.editor-middle{order:2;min-height:58vh}.editor-layout>.properties-panel{order:3}}
 `;
 document.head.appendChild(liveStyle);
 
