@@ -47,8 +47,8 @@ a{color:inherit}
 .section-shell h2{font-size:clamp(30px,4vw,44px);margin:12px 0}
 .section-shell p{color:var(--muted);line-height:1.85;white-space:pre-line}
 .project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin-top:25px}
-.project-card{padding:23px;border-radius:19px;background:var(--lilac);min-height:150px;position:relative;transition:box-shadow .15s,outline .15s;min-width:0}
-.project-card h3{margin-top:0}.project-card p{margin-bottom:0}
+.project-card{padding:18px;border-radius:16px;background:var(--lilac);min-height:150px;position:relative;transition:box-shadow .15s,outline .15s;min-width:0;box-shadow:0 8px 22px #34233d18;overflow:hidden}
+.project-card h3{margin:0 0 10px;font-size:21px;line-height:1.3}.project-card p{margin:0;line-height:1.7}.project-card-image{max-height:260px;object-fit:cover}
 .project-card-image{display:block;width:100%;max-height:250px;object-fit:cover;border-radius:13px;margin-top:18px;background:#fff9}
 .project-card.admin-selectable{cursor:pointer}
 .project-card.admin-selected{outline:3px solid #c5a15b;outline-offset:3px;box-shadow:0 8px 24px #34233d22}
@@ -270,7 +270,7 @@ footer{text-align:center;padding:38px 20px;color:var(--muted)}
           <strong style="font-size:12px">✦ Edit project card</strong>
           <label for="projectCardTitle">Project title</label><input id="projectCardTitle" type="text" maxlength="100">
           <label for="projectCardDescription">Description</label><textarea id="projectCardDescription" rows="4" maxlength="1200"></textarea>
-          <label for="projectCardImageInput">Card image</label><input id="projectCardImageInput" type="file" accept="image/*">
+          <label for="projectCardImageInput">Card image</label><input id="projectCardImageInput" type="file" accept="image/*"><small>Choose an image to place underneath this tile’s description. You can replace it or remove it at any time.</small>
           <div class="mini-actions"><button type="button" id="removeProjectCardImage">Remove image</button></div>
           <div class="direct-edit-grid"><div><label for="projectCardWidth">Card width (px)</label><input id="projectCardWidth" type="number" min="220" max="1000" step="10"></div><div><label for="projectCardX">Horizontal offset</label><input id="projectCardX" type="number" min="-500" max="500" step="5"></div></div>
           <label for="projectCardY">Vertical offset</label><input id="projectCardY" type="number" min="-500" max="500" step="5">
@@ -469,7 +469,7 @@ function renderProjectCards(){
 }
 function openProjectCardEditor(index,el){
   if(!isAdmin)return;
-  selectedProjectCardIndex=index;
+  selectedProjectCardIndex=index;selectedLiveId=null;
   if(directSelected)directSelected.classList.remove("admin-selected");
   document.querySelectorAll(".project-card.admin-selected").forEach(n=>n.classList.remove("admin-selected"));
   el.classList.add("admin-selected");directSelected=el;directSelectedKey="projectCards."+index;
@@ -919,7 +919,7 @@ function liveElementMarkup(o){
   else if(o.type==='image'){const img=document.createElement('img');img.src=o.src||'';img.alt=o.alt||'Portfolio image';el.appendChild(img);}
   else if(o.type==='rect'||o.type==='circle'){el.style.background=o.background||'#eee8f8';if(o.type==='circle')el.style.borderRadius='50%';}
   else if(o.type==='line'){el.style.height=Math.max(2,Number(o.height)||4)+'px';el.style.background=o.color||'#c5a15b';el.style.transform=`rotate(${Number(o.angle)||0}deg)`;}
-  if(o.type==='project'){el.style.padding='18px';el.style.borderRadius='16px';el.style.boxShadow='0 8px 22px #34233d18';}
+  if(o.type==='project'){el.style.padding='18px';el.style.borderRadius='16px';el.style.boxShadow='0 8px 22px #34233d18';el.style.background=o.background||'#eee8f8';el.style.overflow='hidden';if(o.src){const img=document.createElement('img');img.src=o.src;img.alt=o.alt||'Project image';img.style.width='100%';img.style.height='auto';img.style.maxHeight='220px';img.style.objectFit='cover';img.style.display='block';img.style.marginTop='14px';img.style.borderRadius='12px';img.style.pointerEvents='none';el.appendChild(img);}}
   if(o.animate)el.style.animation='liveFloat 2.6s ease-in-out infinite';
   const handle=document.createElement('span');handle.className='live-resize';el.appendChild(handle);
   return el;
@@ -946,7 +946,7 @@ function renderLiveElements(){
   if(isAdmin&&editorOpen){bindLiveElementEvents();refreshLiveLayers();}
 }
 function selectLiveElement(id){
-  selectedLiveId=id;
+  selectedProjectCardIndex=-1;selectedLiveId=id;
   document.querySelectorAll('.live-element').forEach(el=>el.classList.toggle('live-selected',el.dataset.liveId===id));
   const o=liveSelected();if(!o)return;
   $('editor').querySelector('.editor-layout')?.classList.add('has-selection');
@@ -1063,8 +1063,43 @@ $('moveUp').onclick=()=>liveMoveZ(1);
 $('moveDown').onclick=()=>liveMoveZ(-1);
 $('deleteObject').onclick=liveDelete;
 $('duplicateObject').onclick=liveDuplicate;
-$('copyObject').onclick=()=>{const o=liveSelected();if(o){liveClipboard={...o};toast('Element copied. Select Paste to add it.');}};
-$('pasteObject').onclick=()=>{if(liveClipboard){const clone={...liveClipboard,id:'live-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),x:(liveClipboard.x||0)+25,y:(liveClipboard.y||0)+25};liveItems().push(clone);selectedLiveId=clone.id;renderLiveElements();selectLiveElement(clone.id);liveRecordHistory();}};
+function copyCurrentSelection(){
+  const live=liveSelected();
+  if(live){liveClipboard={kind:'live',item:JSON.parse(JSON.stringify(live))};toast('Element copied. Select Paste to add a copy.');return;}
+  if(selectedProjectCardIndex>=0){
+    const index=selectedProjectCardIndex,card=siteData.projectCards[index];
+    liveClipboard={kind:'projectCard',item:JSON.parse(JSON.stringify(card)),layout:JSON.parse(JSON.stringify(siteData.visualEdits?.projectCards?.[String(index)]||{}))};
+    toast('Project tile copied. Select Paste to add a matching project tile.');return;
+  }
+  toast('Select an element or project tile first.');
+}
+function pasteCopiedSelection(){
+  if(!liveClipboard){toast('Copy an element or project tile first.');return;}
+  const clone=JSON.parse(JSON.stringify(liveClipboard.item));
+  clone.id='live-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+  clone.x=(Number(clone.x)||35)+25;clone.y=(Number(clone.y)||35)+25;
+  if(liveClipboard.kind==='projectCard'){
+    clone.type='project';clone.text=(clone.title||'Project title')+'\n'+(clone.description||'Add your project description here.');
+    clone.src=clone.image||'';clone.alt=clone.title||'Project image';clone.background='#eee8f8';clone.padding=18;clone.radius=16;
+    // Place copied project tiles on the Projects page, regardless of the currently viewed page.
+    siteData.liveElements=siteData.liveElements||liveEditorDefaults();
+    if(!Array.isArray(siteData.liveElements.projects))siteData.liveElements.projects=[];
+    siteData.liveElements.projects.push(clone);currentPage='projects';
+    document.querySelectorAll('.page-tab[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page==='projects'));
+    renderLiveElements();selectLiveElement(clone.id);liveRecordHistory();toast('Project tile pasted onto the Projects page.');return;
+  }
+  liveItems().push(clone);selectedLiveId=clone.id;renderLiveElements();selectLiveElement(clone.id);liveRecordHistory();toast('Element pasted.');
+}
+$('copyObject').onclick=copyCurrentSelection;
+$('pasteObject').onclick=pasteCopiedSelection;
+window.addEventListener('keydown',e=>{
+  if(!isAdmin||!editorOpen||!(e.ctrlKey||e.metaKey)||e.altKey)return;
+  const target=e.target,tag=target?.tagName?.toLowerCase();
+  if(tag==='input'||tag==='textarea'||tag==='select'||target?.isContentEditable)return;
+  const key=e.key.toLowerCase();
+  if(key==='c'){e.preventDefault();copyCurrentSelection();}
+  else if(key==='v'){e.preventDefault();pasteCopiedSelection();}
+});
 $('lockObject').onclick=()=>liveUpdate(o=>o.locked=!o.locked);
 $('lockToggle').onchange=e=>liveUpdate(o=>o.locked=e.target.checked);
 $('objectText').oninput=e=>{const o=liveSelected();if(o){o.text=e.target.value;const el=document.querySelector(`.live-element[data-live-id="${o.id}"]`);if(el&&el.firstChild?.nodeType===3)el.firstChild.textContent=o.text;}};
