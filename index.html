@@ -446,9 +446,15 @@ let projectCardDrag = null;
 function ensureProjectCards(){
   const defaults=defaultData().projectCards;
   if(!Array.isArray(siteData.projectCards)||siteData.projectCards.length===0)siteData.projectCards=defaults;
-  siteData.projectCards=siteData.projectCards.slice(0,3);
+  // Keep the three starter cards, but allow additional native project cards created by copy/paste.
   while(siteData.projectCards.length<3)siteData.projectCards.push({...defaults[siteData.projectCards.length]});
-  siteData.projectCards=siteData.projectCards.map((card,i)=>({id:card?.id||`project-${i+1}`,title:card?.title||defaults[i].title,description:card?.description??defaults[i].description,image:card?.image||""}));
+  siteData.projectCards=siteData.projectCards.map((card,i)=>({
+    ...card,
+    id:card?.id||`project-${i+1}`,
+    title:card?.title||defaults[i]?.title||`Project ${i+1}`,
+    description:card?.description??defaults[i]?.description??"Add a description of your project, including the ideas, process and results.",
+    image:card?.image||""
+  }));
 }
 function renderProjectCards(){
   ensureProjectCards();
@@ -1079,14 +1085,21 @@ function pasteCopiedSelection(){
   clone.id='live-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
   clone.x=(Number(clone.x)||35)+25;clone.y=(Number(clone.y)||35)+25;
   if(liveClipboard.kind==='projectCard'){
-    clone.type='project';clone.text=(clone.title||'Project title')+'\n'+(clone.description||'Add your project description here.');
-    clone.src=clone.image||'';clone.alt=clone.title||'Project image';clone.background='#eee8f8';clone.padding=18;clone.radius=16;
-    // Place copied project tiles on the Projects page, regardless of the currently viewed page.
-    siteData.liveElements=siteData.liveElements||liveEditorDefaults();
-    if(!Array.isArray(siteData.liveElements.projects))siteData.liveElements.projects=[];
-    siteData.liveElements.projects.push(clone);currentPage='projects';
+    // Paste as a real project-card record so it uses the exact same grid markup and CSS
+    // as the three starter cards, including the image-under-description layout.
+    const newIndex=siteData.projectCards.length;
+    clone.id='project-copy-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+    siteData.projectCards.push(clone);
+    siteData.visualEdits=siteData.visualEdits||{};
+    siteData.visualEdits.projectCards=siteData.visualEdits.projectCards||{};
+    const copiedLayout=JSON.parse(JSON.stringify(liveClipboard.layout||{}));
+    siteData.visualEdits.projectCards[String(newIndex)]={...copiedLayout,x:(Number(copiedLayout.x)||0)+24,y:(Number(copiedLayout.y)||0)+24};
+    currentPage='projects';
     document.querySelectorAll('.page-tab[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page==='projects'));
-    renderLiveElements();selectLiveElement(clone.id);liveRecordHistory();toast('Project tile pasted onto the Projects page.');return;
+    renderProjectCards();
+    const pastedCard=document.querySelector(`.project-card[data-project-index="${newIndex}"]`);
+    if(pastedCard)openProjectCardEditor(newIndex,pastedCard);
+    toast('Project tile pasted with the same card design and image layout.');return;
   }
   liveItems().push(clone);selectedLiveId=clone.id;renderLiveElements();selectLiveElement(clone.id);liveRecordHistory();toast('Element pasted.');
 }
